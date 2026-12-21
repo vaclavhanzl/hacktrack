@@ -1,13 +1,36 @@
-#!/bin/sh
+#!/bin/bash
 
 # Activate python virtual environment and start hacktrack
 
 cd ${0%/*}  # go to directory where this script lives
 
 mkdir -p ~/tmp/
+mkdir -p ~/log/
+
+# there may be a line with dots without newline, terminate it
+echo '' >>~/log/hacktrack-logfile
+echo `date` "hacktrack starting" >>~/log/hacktrack-logfile
+NEWLINE_NEEDED=false
 
 while true; do
+    # Reset Bash's built-in elapsed timer
+    SECONDS=0
+
     env/bin/python3 hacktrack 2>~/tmp/hacktrack_errlog # run hacktrack window management tool
+
+    if (( SECONDS > 10 )); then
+	# maybe trackpad hardware problem, it run some time and crashed
+	if "$NEWLINE_NEEDED"; then
+	    echo '' >>~/log/hacktrack-logfile
+	    NEWLINE_NEEDED=false
+	fi
+	echo `date` "hacktrack crashed after $SECONDS seconds" >>~/log/hacktrack-logfile
+    else
+	# likely still waiting for user power-cycling the trackpad
+	echo -n . >>~/log/hacktrack-logfile
+	NEWLINE_NEEDED=true
+    fi
+
     echo "Hacktrack crashed, will run it again in 5 seconds"
     sleep 5
 done
